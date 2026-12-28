@@ -1,0 +1,168 @@
+{
+  "schemaVersion": 1,
+  "presets": [
+    {
+      "id": "claude-free",
+      "serviceName": "Claude",
+      "planName": "Free",
+      "windowType": "from_first_message",
+      "windowDurationMinutes": 300,
+      "resetBehaviourNotes": "Rolling 5-hour session window typically starting from your first message in the session. Exact limit and reset time are shown in Claude's banner when exhausted — always confirm against the time Claude displays.",
+      "serviceUrl": "https://claude.ai",
+      "colorHex": "#D97757",
+      "iconKey": "sparkles"
+    },
+    {
+      "id": "claude-pro",
+      "serviceName": "Claude",
+      "planName": "Pro",
+      "windowType": "from_first_message",
+      "windowDurationMinutes": 300,
+      "resetBehaviourNotes": "Rolling 5-hour session window starting from your first message in the window (plus weekly usage caps on some tiers). Confirm the exact reset time shown in Claude's limit notice.",
+      "serviceUrl": "https://claude.ai",
+      "colorHex": "#D97757",
+      "iconKey": "sparkles"
+    },
+    {
+      "id": "chatgpt-free",
+      "serviceName": "ChatGPT",
+      "planName": "Free",
+      "windowType": "from_first_message",
+      "windowDurationMinutes": 300,
+      "resetBehaviourNotes": "Flagship model limits on Free tier often use a ~5-hour rolling window (exact duration may vary dynamically with load). Always verify against the exact timestamp ChatGPT displays.",
+      "serviceUrl": "https://chatgpt.com",
+      "colorHex": "#10A37F",
+      "iconKey": "message_square"
+    },
+    {
+      "id": "chatgpt-plus",
+      "serviceName": "ChatGPT",
+      "planName": "Plus",
+      "windowType": "from_first_message",
+      "windowDurationMinutes": 180,
+      "resetBehaviourNotes": "Plus rolling windows are commonly 3 hours for high-tier models, while reasoning/deep-research models may have separate daily or weekly caps. Confirm the reset time shown in ChatGPT.",
+      "serviceUrl": "https://chatgpt.com",
+      "colorHex": "#10A37F",
+      "iconKey": "message_square"
+    },
+    {
+      "id": "gemini-free",
+      "serviceName": "Gemini",
+      "planName": "Free",
+      "windowType": "fixed_daily",
+      "windowDurationMinutes": 1440,
+      "fixedHourUtc": 0,
+      "fixedMinuteUtc": 0,
+      "resetBehaviourNotes": "Daily quota behaviour can vary by model and region (rolling 24h vs midnight reset). Defaulted to a 24h/daily cycle — adjust the reset time to match what Gemini reports.",
+      "serviceUrl": "https://gemini.google.com",
+      "colorHex": "#4285F4",
+      "iconKey": "orbit"
+    },
+    {
+      "id": "gemini-pro",
+      "serviceName": "Gemini",
+      "planName": "AI Pro / Advanced",
+      "windowType": "from_exhaustion",
+      "windowDurationMinutes": 1440,
+      "resetBehaviourNotes": "Approximate 24-hour replenishment for heavy model or Deep Research caps; exact reset rules are not publicly fixed and vary by feature. Confirm the time shown in-app.",
+      "serviceUrl": "https://gemini.google.com",
+      "colorHex": "#4285F4",
+      "iconKey": "orbit"
+    },
+    {
+      "id": "cursor-pro",
+      "serviceName": "Cursor",
+      "planName": "Pro",
+      "windowType": "monthly_credits",
+      "windowDurationMinutes": 43200,
+      "fixedDayOfMonth": 1,
+      "resetBehaviourNotes": "Monthly billing-cycle fast-request / credit allowance; exact day of month depends on your subscription start date. Edit the day/time to match your Cursor billing dashboard.",
+      "serviceUrl": "https://www.cursor.com",
+      "colorHex": "#6E7681",
+      "iconKey": "code"
+    },
+    {
+      "id": "lovable-free",
+      "serviceName": "Lovable",
+      "planName": "Free",
+      "windowType": "fixed_daily",
+      "windowDurationMinutes": 1440,
+      "fixedHourUtc": 0,
+      "fixedMinuteUtc": 0,
+      "resetBehaviourNotes": "Daily free credits typically reset at 00:00 UTC (subject to monthly cap). Check your Lovable workspace usage panel and adjust if your reset time differs.",
+      "serviceUrl": "https://lovable.dev",
+      "colorHex": "#E11D48",
+      "iconKey": "wand"
+    },
+    {
+      "id": "bolt-free",
+      "serviceName": "Bolt",
+      "planName": "Free",
+      "windowType": "fixed_daily",
+      "windowDurationMinutes": 1440,
+      "fixedHourUtc": 0,
+      "fixedMinuteUtc": 0,
+      "resetBehaviourNotes": "Daily token allowance typically refreshes once per day (00:00 UTC) up to a monthly limit. Verify your exact reset timestamp in Bolt's token meter.",
+      "serviceUrl": "https://bolt.new",
+      "colorHex": "#F59E0B",
+      "iconKey": "zap"
+    },
+    {
+      "id": "antigravity-free",
+      "serviceName": "Antigravity",
+      "planName": "Standard / Quota",
+      "windowType": "from_first_message",
+      "windowDurationMinutes": 300,
+      "resetBehaviourNotes": "Quota windows depend on your plan tier (5-hour rolling or weekly refresh depending on model & plan). Confirm the exact reset time shown in Antigravity.",
+      "serviceUrl": "https://antigravity.google",
+      "colorHex": "#0087A8",
+      "iconKey": "compass"
+    },
+    {
+      "id": "perplexity-pro",
+      "serviceName": "Perplexity",
+      "planName": "Pro",
+      "windowType": "from_exhaustion",
+      "windowDurationMinutes": 1440,
+      "resetBehaviourNotes": "Pro / Deep Research searches typically replenish on a 24-hour cycle (or weekly for certain tiers). Confirm the exact reset countdown shown in Perplexity.",
+      "serviceUrl": "https://www.perplexity.ai",
+      "colorHex": "#20808D",
+      "iconKey": "search"
+    },
+    {
+      "id": "grok-free",
+      "serviceName": "Grok",
+      "planName": "Free",
+      "windowType": "from_first_message",
+      "windowDurationMinutes": 120,
+      "resetBehaviourNotes": "Free tier commonly enforces a 2-hour rolling window (exact message/image quota varies). Confirm the exact reset time shown in Grok.",
+      "serviceUrl": "https://grok.com",
+      "colorHex": "#52525B",
+      "iconKey": "terminal"
+    },
+    {
+      "id": "copilot-free",
+      "serviceName": "GitHub Copilot",
+      "planName": "Free",
+      "windowType": "monthly_credits",
+      "windowDurationMinutes": 43200,
+      "fixedDayOfMonth": 1,
+      "resetBehaviourNotes": "Monthly allowance of completions and chat/premium requests resets on the 1st of each month at 00:00 UTC (or your billing cycle date).",
+      "serviceUrl": "https://github.com/features/copilot",
+      "colorHex": "#6366F1",
+      "iconKey": "git_branch"
+    },
+    {
+      "id": "copilot-pro",
+      "serviceName": "GitHub Copilot",
+      "planName": "Pro",
+      "windowType": "monthly_credits",
+      "windowDurationMinutes": 43200,
+      "fixedDayOfMonth": 1,
+      "resetBehaviourNotes": "Premium request allowance resets monthly on the 1st at 00:00 UTC (verify in GitHub Copilot billing settings).",
+      "serviceUrl": "https://github.com/features/copilot",
+      "colorHex": "#6366F1",
+      "iconKey": "git_branch"
+    }
+  ]
+}
