@@ -38,28 +38,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _exportBackup() async {
     final jsonStr = await ref.read(backupRepositoryProvider).exportJson();
-    final path = await FilePicker.platform.saveFile(
+    final savedUri = await FilePicker.saveFile(
       dialogTitle: 'Export BackAt. backup',
       fileName: 'backat-backup.json',
-      type: FileType.custom,
-      allowedExtensions: ['json'],
+      bytes: Uint8List.fromList(utf8.encode(jsonStr)),
     );
-    if (path == null) return;
-    await File(path).writeAsString(jsonStr, encoding: utf8);
-    if (!mounted) return;
+    if (savedUri == null || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Backup exported successfully')),
     );
   }
 
   Future<void> _importBackup() async {
-    final result = await FilePicker.platform.pickFiles(
+    final files = await FilePicker.pickFiles(
       dialogTitle: 'Import BackAt. backup',
       type: FileType.custom,
       allowedExtensions: ['json'],
     );
-    if (result == null || result.files.single.path == null) return;
-    final raw = await File(result.files.single.path!).readAsString();
+    if (files.isEmpty || files.first.path == null) return;
+    final raw = await File(files.first.path!).readAsString();
     final bundle =
         await ref.read(backupRepositoryProvider).importJson(raw);
     if (!mounted) return;
