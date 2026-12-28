@@ -1,4 +1,8 @@
-# BackAt.
+<p align="center">
+  <img src="assets/icon/backat_logo.png" width="96" alt="BackAt. logo" />
+</p>
+
+<h1 align="center">BackAt.</h1>
 
 **BackAt.** is an open-source, local-only cross-platform app (Android, macOS, Windows) that reminds you the exact minute an AI service's usage limit replenishes—so you can copy your queued prompt and get straight back to work.
 
