@@ -12,7 +12,19 @@
 
 ## Screenshots
 
-*(Screenshots placeholder — add Android, macOS, and Windows captures here)*
+<p align="center">
+  <img src="docs/screenshots/home-services.jpg" width="210" alt="BackAt. Home screen with tracked AI services" />
+  <img src="docs/screenshots/service-detail.jpg" width="210" alt="BackAt. Service details, prompt queue, and window timetable" />
+  <img src="docs/screenshots/add-service.jpg" width="210" alt="BackAt. Preset library with AI brand icons" />
+  <img src="docs/screenshots/home-empty.jpg" width="210" alt="BackAt. Empty state" />
+</p>
+
+## Download
+
+Grab the latest prebuilt installers directly from [GitHub Releases](https://github.com/iamsaahilkapoor/BackAt/releases/latest):
+- **Android**: `BackAt-android.apk` (and `BackAt-android.aab`)
+- **macOS**: `BackAt-macos.dmg`
+- **Windows**: `BackAt-windows-x64.zip`
 
 ---
 
