@@ -7,6 +7,7 @@ import '../../models/preset_model.dart';
 import '../../models/service_account.dart';
 import '../../models/window_type.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/service_brand_icon.dart';
 import '../theme/app_theme.dart';
 
 class AddServiceScreen extends ConsumerStatefulWidget {
@@ -222,32 +223,24 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen>
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (_, i) {
                         final p = filtered[i];
-                        final color = parseHexColor(p.colorHex);
                         return Material(
                           color: c.surface,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            side: BorderSide(color: c.border),
+                            borderRadius: BorderRadius.circular(18),
                           ),
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(18),
                             onTap: () => _selectPreset(p),
                             child: Padding(
                               padding: const EdgeInsets.all(14),
                               child: Row(
                                 children: [
-                                  Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(
-                                      color: color.withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Icon(
-                                      iconForKey(p.iconKey),
-                                      size: 18,
-                                      color: color,
-                                    ),
+                                  ServiceBrandIcon(
+                                    serviceName: p.serviceName,
+                                    presetId: p.id,
+                                    iconKey: p.iconKey,
+                                    colorHex: p.colorHex,
+                                    size: 38,
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(

@@ -10,6 +10,7 @@ import '../../services/clipboard_url_service.dart';
 import '../../services/reset_calculator.dart';
 import '../../widgets/countdown_text.dart';
 import '../../widgets/ran_out_dialog.dart';
+import '../../widgets/service_brand_icon.dart';
 import '../theme/app_theme.dart';
 
 class ServiceDetailScreen extends ConsumerWidget {
@@ -200,7 +201,6 @@ class _ServiceDetailPaneState extends ConsumerState<ServiceDetailPane> {
     final isCoolingDown =
         activeSession != null && !activeSession.isExpiredAt(nowUtc);
     final remaining = activeSession?.remainingAt(nowUtc) ?? Duration.zero;
-    final brandColor = parseHexColor(service.colorHex);
 
     final anchorUtc =
         activeSession?.confirmedResetAtUtc ?? nowUtc;
@@ -218,18 +218,12 @@ class _ServiceDetailPaneState extends ConsumerState<ServiceDetailPane> {
         // Top header
         Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: brandColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                iconForKey(service.iconKey),
-                size: 20,
-                color: brandColor,
-              ),
+            ServiceBrandIcon(
+              serviceName: service.serviceName,
+              presetId: service.presetId,
+              iconKey: service.iconKey,
+              colorHex: service.colorHex,
+              size: 42,
             ),
             const SizedBox(width: 12),
             Expanded(

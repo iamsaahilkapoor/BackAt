@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
+import 'dart:ui' show Color;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -67,7 +69,7 @@ class NotificationService {
       tz.setLocalLocation(tz.UTC);
     }
 
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings('ic_notification');
 
     final darwinCategories = [
       DarwinNotificationCategory(
@@ -360,6 +362,9 @@ class NotificationService {
       _androidChannelId,
       _androidChannelName,
       channelDescription: _androidChannelDesc,
+      icon: 'ic_notification',
+      largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+      color: const Color(0xFF0087A8),
       importance: Importance.max,
       priority: Priority.high,
       actions: androidActions.isEmpty ? null : androidActions,

@@ -1,7 +1,7 @@
 name: backat
 description: "BackAt. — Local-only AI usage limit & prompt queue reminder."
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.14.4
@@ -26,6 +26,7 @@ dependencies:
   intl: ^0.20.2
   lucide_icons_flutter: 4.0.5
   uuid: ^4.5.1
+  home_widget: ^0.11.0
 
 dev_dependencies:
   flutter_test:
@@ -33,9 +34,34 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.22.1
   build_runner: ^2.4.14
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 flutter:
   uses-material-design: true
   assets:
     - assets/presets.json
     - assets/icon/backat_logo.png
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/backat_logo.png"
+  adaptive_icon_background: "#0087A8"
+  adaptive_icon_foreground: "assets/icon/backat_logo.png"
+  macos:
+    generate: true
+    image_path: "assets/icon/backat_logo.png"
+  windows:
+    generate: true
+    image_path: "assets/icon/backat_logo.png"
+    icon_size: 48
+
+flutter_native_splash:
+  color: "#0087A8"
+  image: "assets/icon/backat_logo.png"
+  android_12:
+    color: "#0087A8"
+    image: "assets/icon/backat_logo.png"
+    icon_background_color: "#0087A8"
+  web: false

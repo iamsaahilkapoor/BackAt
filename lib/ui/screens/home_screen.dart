@@ -1,16 +1,19 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/cooldown_session.dart';
 import '../../models/service_account.dart';
 import '../../providers/app_providers.dart';
+import '../../widgets/bottom_dock.dart';
+import '../../widgets/countdown_text.dart';
 import '../../widgets/ran_out_dialog.dart';
-import '../../widgets/service_card.dart';
+import '../../widgets/service_brand_icon.dart';
+import '../../widgets/service_list_row.dart';
 import '../theme/app_theme.dart';
 import 'add_service_screen.dart';
 import 'service_detail_screen.dart';
@@ -26,8 +29,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
-  int _railIndex = 0; // 0 = All, 1 = Cooling down, 2 = Settings
-  bool _showAndroidPermBanner = false;
+  final _dockPromptController = TextEditingController();
+  String? _dockPromptServiceId;
+  bool _dockPromptDirty = false;
+  int _activeTab = 0; // 0 = Tracking, 2 = Settings
+  bool _androidPermsMissing = false;
 
   @override
   void initState() {
@@ -40,22 +46,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final status =
         await ref.read(notificationServiceProvider).checkPermissions();
     if (!mounted) return;
-    if (!status.notificationsGranted || !status.exactAlarmsGranted) {
-      setState(() => _showAndroidPermBanner = true);
-    }
+    setState(() {
+      _androidPermsMissing =
+          !status.notificationsGranted || !status.exactAlarmsGranted;
+    });
   }
 
   @override
   void dispose() {
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _dockPromptController.dispose();
     super.dispose();
+  }
+
+  void _syncDockPrompt(ServiceAccount? target) {
+    if (target == null) {
+      if (_dockPromptServiceId != null) {
+        _dockPromptServiceId = null;
+        _dockPromptController.clear();
+        _dockPromptDirty = false;
+      }
+      return;
+    }
+    if (_dockPromptServiceId != target.id || !_dockPromptDirty) {
+      if (_dockPromptController.text != target.queuedPrompt) {
+        _dockPromptController.text = target.queuedPrompt;
+      }
+      _dockPromptServiceId = target.id;
+      _dockPromptDirty = false;
+    }
   }
 
   Future<void> _openAddService() async {
     final created = await AddServiceScreen.show(context);
     if (created != null && mounted) {
       ref.read(selectedServiceIdProvider.notifier).state = created.id;
+      setState(() => _activeTab = 0);
     }
   }
 
@@ -73,14 +100,63 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _handleCopyPrompt(ServiceAccount service) async {
+    if (_dockPromptDirty && _dockPromptServiceId == service.id) {
+      await ref
+          .read(appActionsProvider)
+          .updateQueuedPrompt(service, _dockPromptController.text);
+      service = service.copyWith(queuedPrompt: _dockPromptController.text);
+    }
     final copied =
         await ref.read(appActionsProvider).copyAndClearPrompt(service);
     if (!mounted || !copied) return;
+    setState(() {
+      if (_dockPromptServiceId == service.id) {
+        _dockPromptController.clear();
+        _dockPromptDirty = false;
+      }
+    });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Prompt copied to clipboard and cleared from queue'),
       ),
     );
+  }
+
+  Future<void> _handleBellTap() async {
+    if (!kIsWeb && Platform.isAndroid && _androidPermsMissing) {
+      await ref.read(notificationServiceProvider).requestPermissions();
+      await _checkAndroidPermissions();
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Reset notifications are active'),
+      ),
+    );
+  }
+
+  (String line1, String line2) _heroHeadline({
+    required List<ServiceAccount> allServices,
+    required List<CooldownSession> activeSessions,
+    required DateTime nowUtc,
+  }) {
+    if (allServices.isEmpty) {
+      return ('BackAt.', 'track when AI resets');
+    }
+    final cooling = activeSessions.where((s) => !s.isExpiredAt(nowUtc)).toList()
+      ..sort((a, b) => a.confirmedResetAtUtc.compareTo(b.confirmedResetAtUtc));
+    if (cooling.isEmpty) {
+      return (
+        'All services ready,',
+        'tap a pill when capped',
+      );
+    }
+    final nextRem = CountdownText.formatDuration(cooling.first.remainingAt(nowUtc));
+    final countLabel = cooling.length == 1
+        ? '1 cooling down,'
+        : '${cooling.length} cooling down,';
+    return (countLabel, 'next back in $nextRem');
   }
 
   @override
@@ -90,17 +166,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final activeAsync = ref.watch(activeCooldownsStreamProvider);
     final nowUtc =
         ref.watch(nowUtcProvider).valueOrNull ?? DateTime.now().toUtc();
-    final filter = ref.watch(serviceFilterProvider);
     final query = ref.watch(searchQueryProvider).trim().toLowerCase();
     final selectedId = ref.watch(selectedServiceIdProvider);
 
     final isMac = !kIsWeb && Platform.isMacOS;
     final shortcuts = <ShortcutActivator, VoidCallback>{
-      SingleActivator(LogicalKeyboardKey.keyN,
-          meta: isMac, control: !isMac): _openAddService,
-      SingleActivator(LogicalKeyboardKey.keyK,
-          meta: isMac, control: !isMac): () {
-        if (_railIndex == 2) setState(() => _railIndex = 0);
+      SingleActivator(LogicalKeyboardKey.keyN, meta: isMac, control: !isMac):
+          _openAddService,
+      SingleActivator(LogicalKeyboardKey.keyK, meta: isMac, control: !isMac):
+          () {
+        if (_activeTab == 2) setState(() => _activeTab = 0);
         _searchFocusNode.requestFocus();
       },
     };
@@ -112,7 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isDesktopLayout = constraints.maxWidth >= 840;
-            final services =
+            final allServices =
                 servicesAsync.valueOrNull ?? const <ServiceAccount>[];
             final activeSessions =
                 activeAsync.valueOrNull ?? const <CooldownSession>[];
@@ -120,48 +195,61 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               for (final s in activeSessions) s.serviceAccountId: s,
             };
 
-            final effectiveFilter = isDesktopLayout && _railIndex == 1
-                ? ServiceFilter.coolingDown
-                : filter;
-
-            final filteredServices = services.where((service) {
-              if (query.isNotEmpty &&
-                  !service.displayTitle.toLowerCase().contains(query)) {
-                return false;
-              }
-              final session = activeByService[service.id];
-              final isCooling =
-                  session != null && !session.isExpiredAt(nowUtc);
-              switch (effectiveFilter) {
-                case ServiceFilter.all:
-                  return true;
-                case ServiceFilter.coolingDown:
-                  return isCooling;
-                case ServiceFilter.available:
-                  return !isCooling;
-              }
+            final filteredServices = allServices.where((service) {
+              if (query.isEmpty) return true;
+              return service.displayTitle.toLowerCase().contains(query);
             }).toList();
+
+            // Target service for quick-prompt dock: selected, else next cooling, else first
+            ServiceAccount? dockTarget;
+            if (allServices.isNotEmpty) {
+              final cooling = activeSessions
+                  .where((s) => !s.isExpiredAt(nowUtc))
+                  .toList()
+                ..sort((a, b) =>
+                    a.confirmedResetAtUtc.compareTo(b.confirmedResetAtUtc));
+              if (selectedId != null) {
+                dockTarget = allServices
+                    .where((s) => s.id == selectedId)
+                    .firstOrNull;
+              }
+              if (dockTarget == null && cooling.isNotEmpty) {
+                dockTarget = allServices
+                    .where((s) => s.id == cooling.first.serviceAccountId)
+                    .firstOrNull;
+              }
+              dockTarget ??= allServices.first;
+            }
+            _syncDockPrompt(dockTarget);
+
+            final (line1, line2) = _heroHeadline(
+              allServices: allServices,
+              activeSessions: activeSessions,
+              nowUtc: nowUtc,
+            );
 
             if (!isDesktopLayout) {
               return _buildMobileScaffold(
-                context: context,
                 c: c,
+                allServices: allServices,
                 services: filteredServices,
-                totalCount: services.length,
                 activeByService: activeByService,
                 nowUtc: nowUtc,
-                filter: filter,
+                heroLine1: line1,
+                heroLine2: line2,
+                dockTarget: dockTarget,
               );
             }
 
             return _buildDesktopScaffold(
-              context: context,
               c: c,
+              allServices: allServices,
               services: filteredServices,
-              totalCount: services.length,
               activeByService: activeByService,
               nowUtc: nowUtc,
               selectedId: selectedId,
+              heroLine1: line1,
+              heroLine2: line2,
               constraints: constraints,
             );
           },
@@ -170,56 +258,397 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildDesktopScaffold({
-    required BuildContext context,
+  Widget _buildGroupedServiceCard({
     required BackAtColors c,
-    required List<ServiceAccount> services,
-    required int totalCount,
+    required List<ServiceAccount> allServices,
+    required List<ServiceAccount> visibleServices,
     required Map<String, CooldownSession> activeByService,
     required DateTime nowUtc,
     required String? selectedId,
+    required bool isDesktop,
+  }) {
+    final rimServices = allServices.take(4).toList();
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(26),
+          ),
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Your services',
+                    style: TextStyle(
+                      color: c.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (allServices.isNotEmpty)
+                    Text(
+                      '${allServices.length} tracked',
+                      style: TextStyle(
+                        color: c.textMuted,
+                        fontSize: 12.5,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (allServices.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Text(
+                          'No AI services added yet',
+                          style: TextStyle(
+                            color: c.textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Tap + below to add Claude, ChatGPT, Gemini, or a custom service.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: c.textMuted,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: _openAddService,
+                          icon: const Icon(LucideIcons.plus, size: 16),
+                          label: const Text('Add service'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (visibleServices.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
+                    child: Text(
+                      'No matching services',
+                      style: TextStyle(color: c.textMuted, fontSize: 14),
+                    ),
+                  ),
+                )
+              else
+                for (var i = 0; i < visibleServices.length; i++) ...[
+                  if (i > 0) Divider(height: 1, color: c.border),
+                  ServiceListRow(
+                    service: visibleServices[i],
+                    activeSession: activeByService[visibleServices[i].id],
+                    nowUtc: nowUtc,
+                    isSelected: isDesktop && selectedId == visibleServices[i].id,
+                    onTap: () {
+                      final svc = visibleServices[i];
+                      if (isDesktop) {
+                        ref.read(selectedServiceIdProvider.notifier).state =
+                            svc.id;
+                      } else {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ServiceDetailScreen(serviceId: svc.id),
+                          ),
+                        );
+                      }
+                    },
+                    onStatusTap: () {
+                      final svc = visibleServices[i];
+                      final sess = activeByService[svc.id];
+                      final isCooling =
+                          sess != null && !sess.isExpiredAt(nowUtc);
+                      if (isCooling) {
+                        ref.read(appActionsProvider).markImBack(svc);
+                      } else {
+                        _handleRanOut(svc);
+                      }
+                    },
+                  ),
+                ],
+            ],
+          ),
+        ),
+        // Peeking brand squircles perched on top-right rim of the grouped card
+        if (rimServices.isNotEmpty)
+          Positioned(
+            top: -15,
+            right: 20,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < rimServices.length; i++)
+                  Transform.translate(
+                    offset: Offset(i == 0 ? 0 : -(i * 4.0), 0),
+                    child: GestureDetector(
+                      onTap: () {
+                        final svc = rimServices[i];
+                        if (isDesktop) {
+                          ref.read(selectedServiceIdProvider.notifier).state =
+                              svc.id;
+                        } else {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ServiceDetailScreen(serviceId: svc.id),
+                            ),
+                          );
+                        }
+                      },
+                      child: ServiceBrandIcon(
+                        serviceName: rimServices[i].serviceName,
+                        presetId: rimServices[i].presetId,
+                        iconKey: rimServices[i].iconKey,
+                        colorHex: rimServices[i].colorHex,
+                        size: 30,
+                        solid: true,
+                        borderColor: c.canvas,
+                        borderWidth: 2,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildMobileScaffold({
+    required BackAtColors c,
+    required List<ServiceAccount> allServices,
+    required List<ServiceAccount> services,
+    required Map<String, CooldownSession> activeByService,
+    required DateTime nowUtc,
+    required String heroLine1,
+    required String heroLine2,
+    required ServiceAccount? dockTarget,
+  }) {
+    return Scaffold(
+      backgroundColor: c.canvas,
+      body: Column(
+        children: [
+          Expanded(
+            child: _activeTab == 2
+                ? const SafeArea(
+                    bottom: false,
+                    child: SettingsScreen(embedded: true),
+                  )
+                : SafeArea(
+                    bottom: false,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                      children: [
+                        // Minimal top bar: circular logo + bare circular bell button
+                        Row(
+                          children: [
+                            ClipOval(
+                              child: Image.asset(
+                                'assets/icon/backat_logo.png',
+                                width: 38,
+                                height: 38,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            const Spacer(),
+                            Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Material(
+                                  color: Colors.transparent,
+                                  shape: CircleBorder(
+                                    side: BorderSide(color: c.border, width: 1),
+                                  ),
+                                  child: InkWell(
+                                    customBorder: const CircleBorder(),
+                                    onTap: _handleBellTap,
+                                    child: SizedBox(
+                                      width: 40,
+                                      height: 40,
+                                      child: Icon(
+                                        LucideIcons.bell,
+                                        size: 19,
+                                        color: c.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (_androidPermsMissing)
+                                  Positioned(
+                                    top: 1,
+                                    right: 1,
+                                    child: Container(
+                                      width: 9,
+                                      height: 9,
+                                      decoration: BoxDecoration(
+                                        color: c.pillCoolingBg,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: c.canvas,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 28),
+
+                        // Two-tone stacked display hero headline
+                        Text(
+                          heroLine1,
+                          style: TextStyle(
+                            color: c.textPrimary,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w600,
+                            height: 1.12,
+                            letterSpacing: -0.9,
+                          ),
+                        ),
+                        Text(
+                          heroLine2,
+                          style: TextStyle(
+                            color: c.textMuted,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w400,
+                            height: 1.12,
+                            letterSpacing: -0.9,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+
+                        const SizedBox(height: 36),
+
+                        // Grouped tonal card with peeking brand squircles
+                        _buildGroupedServiceCard(
+                          c: c,
+                          allServices: allServices,
+                          visibleServices: services,
+                          activeByService: activeByService,
+                          nowUtc: nowUtc,
+                          selectedId: null,
+                          isDesktop: false,
+                        ),
+
+                        const SizedBox(height: 14),
+                        Center(
+                          child: Text(
+                            'Local only · No logins · Prompts never leave device',
+                            style: TextStyle(
+                              color: c.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+          BackAtBottomDock(
+            activeTab: _activeTab,
+            targetService: _activeTab == 0 ? dockTarget : null,
+            promptController: _dockPromptController,
+            onPromptChanged: (val) {
+              if (dockTarget == null) return;
+              setState(() => _dockPromptDirty = true);
+              ref
+                  .read(appActionsProvider)
+                  .updateQueuedPrompt(dockTarget, val);
+            },
+            onCopyPrompt: () {
+              if (dockTarget != null) _handleCopyPrompt(dockTarget);
+            },
+            onTrackingTap: () => setState(() => _activeTab = 0),
+            onAddManageTap: _openAddService,
+            onSettingsTap: () => setState(() => _activeTab = 2),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDesktopScaffold({
+    required BackAtColors c,
+    required List<ServiceAccount> allServices,
+    required List<ServiceAccount> services,
+    required Map<String, CooldownSession> activeByService,
+    required DateTime nowUtc,
+    required String? selectedId,
+    required String heroLine1,
+    required String heroLine2,
     required BoxConstraints constraints,
   }) {
-    final showInspector =
-        _railIndex != 2 && selectedId != null && services.any((s) => s.id == selectedId);
+    final showInspector = _activeTab != 2 &&
+        selectedId != null &&
+        allServices.any((s) => s.id == selectedId);
 
     return Scaffold(
       backgroundColor: c.canvas,
       body: Row(
         children: [
           NavigationRail(
-            backgroundColor: c.surface,
-            selectedIndex: _railIndex,
+            backgroundColor: c.dockBg,
+            selectedIndex: _activeTab == 2 ? 2 : 0,
             onDestinationSelected: (idx) {
-              setState(() => _railIndex = idx);
-              if (idx == 0) {
-                ref.read(serviceFilterProvider.notifier).state =
-                    ServiceFilter.all;
-              } else if (idx == 1) {
-                ref.read(serviceFilterProvider.notifier).state =
-                    ServiceFilter.coolingDown;
+              if (idx == 1) {
+                _openAddService();
+                return;
               }
+              setState(() => _activeTab = idx);
             },
+            indicatorColor: Colors.white,
+            selectedIconTheme: IconThemeData(color: c.dockPrimaryInk),
+            unselectedIconTheme: const IconThemeData(color: Color(0xFF7D848E)),
+            selectedLabelTextStyle: const TextStyle(
+              color: Colors.white,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedLabelTextStyle: const TextStyle(
+              color: Color(0xFF7D848E),
+              fontSize: 11.5,
+            ),
             labelType: NavigationRailLabelType.all,
             leading: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: ClipOval(
                 child: Image.asset(
                   'assets/icon/backat_logo.png',
-                  width: 36,
-                  height: 36,
+                  width: 38,
+                  height: 38,
+                  fit: BoxFit.cover,
                 ),
               ),
             ),
             destinations: const [
               NavigationRailDestination(
                 icon: Icon(LucideIcons.layoutGrid, size: 20),
-                label: Text('Services'),
+                label: Text('Tracking'),
               ),
               NavigationRailDestination(
-                icon: Icon(LucideIcons.timer, size: 20),
-                label: Text('Cooling'),
+                icon: Icon(LucideIcons.plus, size: 20),
+                label: Text('Add'),
               ),
               NavigationRailDestination(
                 icon: Icon(LucideIcons.settings, size: 20),
@@ -227,95 +656,76 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ],
           ),
-          VerticalDivider(width: 1, color: c.border),
           Expanded(
-            child: _railIndex == 2
+            child: _activeTab == 2
                 ? const SettingsScreen(embedded: true)
-                : Column(
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(28, 24, 28, 32),
                     children: [
-                      // Top toolbar
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 14,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.canvas,
-                          border: Border(
-                            bottom: BorderSide(color: c.border),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              _railIndex == 1 ? 'Cooling down' : 'All services',
-                              style: TextStyle(
-                                color: c.textPrimary,
-                                fontSize: 19,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const Spacer(),
-                            SizedBox(
-                              width: 260,
-                              child: TextField(
-                                controller: _searchController,
-                                focusNode: _searchFocusNode,
-                                onChanged: (v) => ref
-                                    .read(searchQueryProvider.notifier)
-                                    .state = v,
-                                decoration: const InputDecoration(
-                                  prefixIcon:
-                                      Icon(LucideIcons.search, size: 16),
-                                  hintText: 'Search (Ctrl+K)',
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            FilledButton.icon(
-                              onPressed: _openAddService,
-                              icon: const Icon(LucideIcons.plus, size: 16),
-                              label: const Text('Add service'),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: totalCount == 0
-                            ? _buildEmptyState(c)
-                            : services.isEmpty
-                                ? _buildNoMatches(c)
-                                : GridView.builder(
-                                    padding: const EdgeInsets.all(24),
-                                    gridDelegate:
-                                        SliverGridDelegateWithMaxCrossAxisExtent(
-                                      maxCrossAxisExtent:
-                                          showInspector ? 380 : 360,
-                                      mainAxisExtent: 232,
-                                      crossAxisSpacing: 16,
-                                      mainAxisSpacing: 16,
-                                    ),
-                                    itemCount: services.length,
-                                    itemBuilder: (_, i) {
-                                      final svc = services[i];
-                                      return ServiceCard(
-                                        service: svc,
-                                        activeSession: activeByService[svc.id],
-                                        nowUtc: nowUtc,
-                                        isSelected: selectedId == svc.id,
-                                        onTap: () => ref
-                                            .read(selectedServiceIdProvider
-                                                .notifier)
-                                            .state = svc.id,
-                                        onRanOut: () => _handleRanOut(svc),
-                                        onImBack: () => ref
-                                            .read(appActionsProvider)
-                                            .markImBack(svc),
-                                        onCopyPrompt: () =>
-                                            _handleCopyPrompt(svc),
-                                      );
-                                    },
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  heroLine1,
+                                  style: TextStyle(
+                                    color: c.textPrimary,
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.12,
+                                    letterSpacing: -0.8,
                                   ),
+                                ),
+                                Text(
+                                  heroLine2,
+                                  style: TextStyle(
+                                    color: c.textMuted,
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w400,
+                                    height: 1.12,
+                                    letterSpacing: -0.8,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(
+                            width: 240,
+                            child: TextField(
+                              controller: _searchController,
+                              focusNode: _searchFocusNode,
+                              onChanged: (v) => ref
+                                  .read(searchQueryProvider.notifier)
+                                  .state = v,
+                              decoration: const InputDecoration(
+                                prefixIcon:
+                                    Icon(LucideIcons.search, size: 16),
+                                hintText: 'Search (Ctrl+K)',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          FilledButton.icon(
+                            onPressed: _openAddService,
+                            icon: const Icon(LucideIcons.plus, size: 16),
+                            label: const Text('Add service'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 36),
+                      _buildGroupedServiceCard(
+                        c: c,
+                        allServices: allServices,
+                        visibleServices: services,
+                        activeByService: activeByService,
+                        nowUtc: nowUtc,
+                        selectedId: selectedId,
+                        isDesktop: true,
                       ),
                     ],
                   ),
@@ -328,224 +738,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _buildMobileScaffold({
-    required BuildContext context,
-    required BackAtColors c,
-    required List<ServiceAccount> services,
-    required int totalCount,
-    required Map<String, CooldownSession> activeByService,
-    required DateTime nowUtc,
-    required ServiceFilter filter,
-  }) {
-    return Scaffold(
-      backgroundColor: c.canvas,
-      appBar: AppBar(
-        titleSpacing: 16,
-        title: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: Image.asset(
-                'assets/icon/backat_logo.png',
-                width: 28,
-                height: 28,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text('BackAt.'),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Settings',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SettingsScreen()),
-              );
-            },
-            icon: const Icon(LucideIcons.settings, size: 20),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAddService,
-        backgroundColor: c.accent,
-        foregroundColor: Colors.white,
-        icon: const Icon(LucideIcons.plus, size: 18),
-        label: const Text('Add service'),
-      ),
-      body: Column(
-        children: [
-          if (_showAndroidPermBanner)
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: c.accent.withValues(alpha: 0.4)),
-              ),
-              child: Row(
-                children: [
-                  Icon(LucideIcons.bellRing, size: 18, color: c.accent),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Enable notifications & exact alarms so reset alerts fire on the exact minute.',
-                      style: TextStyle(color: c.textSecondary, fontSize: 12.5),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () async {
-                      await ref
-                          .read(notificationServiceProvider)
-                          .requestPermissions();
-                      await _checkAndroidPermissions();
-                    },
-                    child: const Text('Enable'),
-                  ),
-                ],
-              ),
-            ),
-          if (totalCount > 0) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-              child: TextField(
-                controller: _searchController,
-                focusNode: _searchFocusNode,
-                onChanged: (v) =>
-                    ref.read(searchQueryProvider.notifier).state = v,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(LucideIcons.search, size: 16),
-                  hintText: 'Search services',
-                ),
-              ),
-            ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  for (final f in ServiceFilter.values) ...[
-                    ChoiceChip(
-                      label: Text(switch (f) {
-                        ServiceFilter.all => 'All',
-                        ServiceFilter.coolingDown => 'Cooling down',
-                        ServiceFilter.available => 'Available',
-                      }),
-                      selected: filter == f,
-                      onSelected: (_) =>
-                          ref.read(serviceFilterProvider.notifier).state = f,
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
-            ),
-          ],
-          Expanded(
-            child: totalCount == 0
-                ? _buildEmptyState(c)
-                : services.isEmpty
-                    ? _buildNoMatches(c)
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                        itemCount: services.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (_, i) {
-                          final svc = services[i];
-                          return ServiceCard(
-                            service: svc,
-                            activeSession: activeByService[svc.id],
-                            nowUtc: nowUtc,
-                            isSelected: false,
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      ServiceDetailScreen(serviceId: svc.id),
-                                ),
-                              );
-                            },
-                            onRanOut: () => _handleRanOut(svc),
-                            onImBack: () => ref
-                                .read(appActionsProvider)
-                                .markImBack(svc),
-                            onCopyPrompt: () => _handleCopyPrompt(svc),
-                          );
-                        },
-                      ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(BackAtColors c) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.asset(
-                  'assets/icon/backat_logo.png',
-                  width: 56,
-                  height: 56,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Know the exact minute your AI resets',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: c.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Add an AI service, tap Ran out when you hit a cap, queue your next prompt locally, and get reminded on the exact minute.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: c.textSecondary,
-                  fontSize: 13.5,
-                  height: 1.45,
-                ),
-              ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: _openAddService,
-                icon: const Icon(LucideIcons.plus, size: 16),
-                label: const Text('Add your first service'),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                '100% local · No logins · Prompts never leave your device',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: c.textMuted, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNoMatches(BackAtColors c) {
-    return Center(
-      child: Text(
-        'No services match your filter.',
-        style: TextStyle(color: c.textMuted, fontSize: 14),
       ),
     );
   }

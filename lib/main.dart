@@ -1,10 +1,12 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:home_widget/home_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'providers/app_providers.dart';
 import 'services/clipboard_url_service.dart';
+import 'services/home_widget_service.dart';
 import 'services/notification_service.dart';
 import 'services/tray_service.dart';
 import 'ui/screens/home_screen.dart';
@@ -39,12 +41,35 @@ class BackAtApp extends ConsumerStatefulWidget {
 class _BackAtAppState extends ConsumerState<BackAtApp> {
   TrayService? _trayService;
   StreamSubscription<NotificationActionEvent>? _notifSub;
+  StreamSubscription<Uri?>? _widgetClickSub;
 
   @override
   void initState() {
     super.initState();
     _setupNotifications();
     _setupDesktopTray();
+    _setupHomeWidgetLinks();
+  }
+
+  void _setupHomeWidgetLinks() {
+    if (!HomeWidgetService.isSupported) return;
+    _widgetClickSub = HomeWidget.widgetClicked.listen((uri) {
+      if (uri == null || uri.host != 'service') return;
+      final id = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : '';
+      if (id.isEmpty) return;
+      ref.read(selectedServiceIdProvider.notifier).state = id;
+      final nav = navigatorKey.currentState;
+      if (nav != null && mounted) {
+        final width = MediaQuery.sizeOf(nav.context).width;
+        if (width < 840) {
+          nav.push(
+            MaterialPageRoute(
+              builder: (_) => ServiceDetailScreen(serviceId: id),
+            ),
+          );
+        }
+      }
+    });
   }
 
   void _setupNotifications() {
@@ -109,6 +134,7 @@ class _BackAtAppState extends ConsumerState<BackAtApp> {
   @override
   void dispose() {
     _notifSub?.cancel();
+    _widgetClickSub?.cancel();
     _trayService?.dispose();
     super.dispose();
   }
@@ -120,6 +146,21 @@ class _BackAtAppState extends ConsumerState<BackAtApp> {
 
     if (_trayService != null && settings != null) {
       _trayService!.setMinimizeToTray(settings.minimizeToTray);
+    }
+
+    // Sync Android home-screen widget whenever services or cooldowns update
+    if (HomeWidgetService.isSupported) {
+      final active =
+          ref.watch(activeCooldownsStreamProvider).valueOrNull ?? const [];
+      final services =
+          ref.watch(servicesStreamProvider).valueOrNull ?? const [];
+      final nowUtc =
+          ref.watch(nowUtcProvider).valueOrNull ?? DateTime.now().toUtc();
+      HomeWidgetService.syncNextCooldown(
+        services: services,
+        activeSessions: active,
+        nowUtc: nowUtc,
+      );
     }
 
     // Keep tray tooltip/menu updated with next resetting service

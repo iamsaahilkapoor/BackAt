@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 
 @immutable
 class BackAtColors extends ThemeExtension<BackAtColors> {
@@ -14,6 +14,16 @@ class BackAtColors extends ThemeExtension<BackAtColors> {
     required this.accent,
     required this.available,
     required this.warning,
+    required this.dockBg,
+    required this.dockControl,
+    required this.dockPrimary,
+    required this.dockPrimaryInk,
+    required this.pillAvailableBg,
+    required this.pillAvailableFg,
+    required this.pillCoolingBg,
+    required this.pillCoolingFg,
+    required this.pillSoonBg,
+    required this.pillSoonFg,
   });
 
   final Color canvas;
@@ -26,31 +36,61 @@ class BackAtColors extends ThemeExtension<BackAtColors> {
   final Color accent;
   final Color available;
   final Color warning;
+  final Color dockBg;
+  final Color dockControl;
+  final Color dockPrimary;
+  final Color dockPrimaryInk;
+  final Color pillAvailableBg;
+  final Color pillAvailableFg;
+  final Color pillCoolingBg;
+  final Color pillCoolingFg;
+  final Color pillSoonBg;
+  final Color pillSoonFg;
 
   static const light = BackAtColors(
-    canvas: Color(0xFFF6F7F8),
-    surface: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFEEF1F4),
-    border: Color(0xFFE1E5EA),
-    textPrimary: Color(0xFF14171A),
-    textSecondary: Color(0xFF4F5861),
-    textMuted: Color(0xFF7C8691),
+    canvas: Color(0xFFFFFFFF),
+    surface: Color(0xFFF4F5F7),
+    surfaceSubtle: Color(0xFFECEEF1),
+    border: Color(0xFFE6E8EC),
+    textPrimary: Color(0xFF111315),
+    textSecondary: Color(0xFF4A5058),
+    textMuted: Color(0xFF6E747C),
     accent: Color(0xFF0087A8),
     available: Color(0xFF16A34A),
     warning: Color(0xFFD97706),
+    dockBg: Color(0xFF0D0E10),
+    dockControl: Color(0xFF1C1F24),
+    dockPrimary: Color(0xFFFFFFFF),
+    dockPrimaryInk: Color(0xFF0D0E10),
+    pillAvailableBg: Color(0xFFA6F556),
+    pillAvailableFg: Color(0xFF0F2A03),
+    pillCoolingBg: Color(0xFFFF9457),
+    pillCoolingFg: Color(0xFF331300),
+    pillSoonBg: Color(0xFF7CC8FF),
+    pillSoonFg: Color(0xFF052238),
   );
 
   static const dark = BackAtColors(
-    canvas: Color(0xFF101214),
-    surface: Color(0xFF181B1F),
-    surfaceSubtle: Color(0xFF202429),
-    border: Color(0xFF2A2F36),
-    textPrimary: Color(0xFFF1F3F5),
-    textSecondary: Color(0xFFA3ABB4),
-    textMuted: Color(0xFF6E7781),
+    canvas: Color(0xFF0C0D0F),
+    surface: Color(0xFF16181C),
+    surfaceSubtle: Color(0xFF1F2329),
+    border: Color(0xFF252930),
+    textPrimary: Color(0xFFF3F4F6),
+    textSecondary: Color(0xFFB0B6BE),
+    textMuted: Color(0xFF8E959E),
     accent: Color(0xFF0099BD),
     available: Color(0xFF22C55E),
     warning: Color(0xFFF59E0B),
+    dockBg: Color(0xFF1C1F24),
+    dockControl: Color(0xFF252930),
+    dockPrimary: Color(0xFFFFFFFF),
+    dockPrimaryInk: Color(0xFF0D0E10),
+    pillAvailableBg: Color(0xFF1F3B12),
+    pillAvailableFg: Color(0xFFA6F556),
+    pillCoolingBg: Color(0xFF3D2111),
+    pillCoolingFg: Color(0xFFFFA36B),
+    pillSoonBg: Color(0xFF112A3E),
+    pillSoonFg: Color(0xFF8DD0FF),
   );
 
   @override
@@ -65,6 +105,16 @@ class BackAtColors extends ThemeExtension<BackAtColors> {
     Color? accent,
     Color? available,
     Color? warning,
+    Color? dockBg,
+    Color? dockControl,
+    Color? dockPrimary,
+    Color? dockPrimaryInk,
+    Color? pillAvailableBg,
+    Color? pillAvailableFg,
+    Color? pillCoolingBg,
+    Color? pillCoolingFg,
+    Color? pillSoonBg,
+    Color? pillSoonFg,
   }) {
     return BackAtColors(
       canvas: canvas ?? this.canvas,
@@ -77,6 +127,16 @@ class BackAtColors extends ThemeExtension<BackAtColors> {
       accent: accent ?? this.accent,
       available: available ?? this.available,
       warning: warning ?? this.warning,
+      dockBg: dockBg ?? this.dockBg,
+      dockControl: dockControl ?? this.dockControl,
+      dockPrimary: dockPrimary ?? this.dockPrimary,
+      dockPrimaryInk: dockPrimaryInk ?? this.dockPrimaryInk,
+      pillAvailableBg: pillAvailableBg ?? this.pillAvailableBg,
+      pillAvailableFg: pillAvailableFg ?? this.pillAvailableFg,
+      pillCoolingBg: pillCoolingBg ?? this.pillCoolingBg,
+      pillCoolingFg: pillCoolingFg ?? this.pillCoolingFg,
+      pillSoonBg: pillSoonBg ?? this.pillSoonBg,
+      pillSoonFg: pillSoonFg ?? this.pillSoonFg,
     );
   }
 
@@ -94,6 +154,16 @@ class BackAtColors extends ThemeExtension<BackAtColors> {
       accent: Color.lerp(accent, other.accent, t)!,
       available: Color.lerp(available, other.available, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
+      dockBg: Color.lerp(dockBg, other.dockBg, t)!,
+      dockControl: Color.lerp(dockControl, other.dockControl, t)!,
+      dockPrimary: Color.lerp(dockPrimary, other.dockPrimary, t)!,
+      dockPrimaryInk: Color.lerp(dockPrimaryInk, other.dockPrimaryInk, t)!,
+      pillAvailableBg: Color.lerp(pillAvailableBg, other.pillAvailableBg, t)!,
+      pillAvailableFg: Color.lerp(pillAvailableFg, other.pillAvailableFg, t)!,
+      pillCoolingBg: Color.lerp(pillCoolingBg, other.pillCoolingBg, t)!,
+      pillCoolingFg: Color.lerp(pillCoolingFg, other.pillCoolingFg, t)!,
+      pillSoonBg: Color.lerp(pillSoonBg, other.pillSoonBg, t)!,
+      pillSoonFg: Color.lerp(pillSoonFg, other.pillSoonFg, t)!,
     );
   }
 }
@@ -133,8 +203,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: c.border, width: 1),
+          borderRadius: BorderRadius.circular(26),
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -152,7 +221,7 @@ class AppTheme {
           color: c.textPrimary,
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          letterSpacing: -0.2,
+          letterSpacing: -0.3,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -160,32 +229,32 @@ class AppTheme {
         fillColor: c.surfaceSubtle,
         isDense: true,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: c.border),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: c.border),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c.accent, width: 1.5),
         ),
         hintStyle: TextStyle(color: c.textMuted, fontSize: 14),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: isDark ? const Color(0xFFF1F3F5) : c.accent,
-          foregroundColor: isDark ? const Color(0xFF101214) : Colors.white,
+          backgroundColor: isDark ? const Color(0xFFF3F4F6) : c.dockBg,
+          foregroundColor: isDark ? const Color(0xFF0C0D0F) : Colors.white,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(999),
           ),
           textStyle: const TextStyle(
-            fontSize: 13,
+            fontSize: 13.5,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -194,9 +263,9 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: c.textPrimary,
           side: BorderSide(color: c.border),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(999),
           ),
           textStyle: const TextStyle(
             fontSize: 13,
@@ -208,8 +277,8 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: c.accent,
           textStyle: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

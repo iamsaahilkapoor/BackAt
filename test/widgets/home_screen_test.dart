@@ -8,9 +8,9 @@ import 'package:backat/providers/app_providers.dart';
 import 'package:backat/ui/screens/home_screen.dart';
 import 'package:backat/ui/theme/app_theme.dart';
 import 'package:drift/native.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   late AppDatabase db;
@@ -43,14 +43,15 @@ void main() {
     await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Know the exact minute your AI resets'), findsOneWidget);
-    expect(find.text('Add your first service'), findsOneWidget);
+    expect(find.text('BackAt.'), findsOneWidget);
+    expect(find.text('No AI services added yet'), findsOneWidget);
+    expect(find.text('Add service'), findsWidgets);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(Duration.zero);
   });
 
-  testWidgets('HomeScreen renders service cards, countdown, and search filter',
+  testWidgets('HomeScreen renders grouped card rows, status pills, and hero',
       (tester) async {
     final svcRepo = ServiceRepository(db);
     final cdRepo = CooldownRepository(db);
@@ -59,6 +60,7 @@ void main() {
     await svcRepo.upsert(
       ServiceAccount(
         id: 'svc-1',
+        presetId: 'claude-pro',
         serviceName: 'Claude',
         planName: 'Pro',
         accountLabel: 'Work',
@@ -78,6 +80,7 @@ void main() {
     await svcRepo.upsert(
       ServiceAccount(
         id: 'svc-2',
+        presetId: 'chatgpt-plus',
         serviceName: 'ChatGPT',
         planName: 'Plus',
         accountLabel: '',
@@ -108,17 +111,12 @@ void main() {
     await tester.pumpWidget(buildTestApp());
     await tester.pumpAndSettle();
 
+    expect(find.text('1 cooling down,'), findsOneWidget);
+    expect(find.text('next back in 02:00:00'), findsOneWidget);
     expect(find.text('Claude Pro · Work'), findsOneWidget);
     expect(find.text('ChatGPT Plus'), findsOneWidget);
     expect(find.text('02:00:00'), findsOneWidget);
-    expect(find.text('Continue refactoring the parser'), findsOneWidget);
-
-    // Filter via search box
-    await tester.enterText(find.byType(TextField).first, 'ChatGPT');
-    await tester.pumpAndSettle();
-
-    expect(find.text('ChatGPT Plus'), findsOneWidget);
-    expect(find.text('Claude Pro · Work'), findsNothing);
+    expect(find.text('Available'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(Duration.zero);
