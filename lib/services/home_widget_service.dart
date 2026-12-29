@@ -11,6 +11,7 @@ class HomeWidgetService {
   const HomeWidgetService._();
 
   static const String androidWidgetName = 'BackAtWidgetProvider';
+  static String? _lastSignature;
 
   static bool get isSupported => !kIsWeb && Platform.isAndroid;
 
@@ -25,6 +26,12 @@ class HomeWidgetService {
         .where((s) => !s.isExpiredAt(nowUtc))
         .toList()
       ..sort((a, b) => a.confirmedResetAtUtc.compareTo(b.confirmedResetAtUtc));
+
+    final signature = cooling.isEmpty
+        ? 'empty'
+        : '${cooling.first.serviceAccountId}:${cooling.first.confirmedResetAtUtc.millisecondsSinceEpoch}:${services.where((s) => s.id == cooling.first.serviceAccountId).firstOrNull?.displayTitle ?? ''}';
+    if (signature == _lastSignature) return;
+    _lastSignature = signature;
 
     try {
       if (cooling.isEmpty) {

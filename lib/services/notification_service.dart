@@ -63,7 +63,8 @@ class NotificationService {
 
     tz_data.initializeTimeZones();
     try {
-      final localTzName = await FlutterTimezone.getLocalTimezone();
+      final localTzName = await FlutterTimezone.getLocalTimezone()
+          .timeout(const Duration(seconds: 3));
       tz.setLocalLocation(tz.getLocation(localTzName));
     } catch (_) {
       tz.setLocalLocation(tz.UTC);

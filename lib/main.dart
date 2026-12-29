@@ -19,14 +19,9 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final container = ProviderContainer();
-  final notificationService = container.read(notificationServiceProvider);
-  await notificationService.initialize();
-
   runApp(
-    UncontrolledProviderScope(
-      container: container,
-      child: const BackAtApp(),
+    const ProviderScope(
+      child: BackAtApp(),
     ),
   );
 }
@@ -75,6 +70,10 @@ class _BackAtAppState extends ConsumerState<BackAtApp> {
   void _setupNotifications() {
     final notif = ref.read(notificationServiceProvider);
     _notifSub = notif.actions.listen(_handleNotificationAction);
+    // Initialize asynchronously after first frame so a plugin issue can never freeze the splash screen.
+    unawaited(
+      notif.initialize().catchError((Object _) {}),
+    );
   }
 
   Future<void> _handleNotificationAction(NotificationActionEvent event) async {
@@ -112,23 +111,25 @@ class _BackAtAppState extends ConsumerState<BackAtApp> {
   Future<void> _setupDesktopTray() async {
     if (!TrayService.isDesktop) return;
 
-    _trayService = TrayService(
-      onOpenRequested: () {},
-      onCopyNextPromptRequested: () async {
-        final active = await ref.read(cooldownRepositoryProvider).getActive();
-        if (active.isEmpty) return;
-        final svc = await ref
-            .read(serviceRepositoryProvider)
-            .getById(active.first.serviceAccountId);
-        if (svc != null) {
-          await ref.read(appActionsProvider).copyAndClearPrompt(svc);
-        }
-      },
-      onQuitRequested: () async {
-        await ref.read(databaseProvider).close();
-      },
-    );
-    await _trayService!.initialize();
+    try {
+      _trayService = TrayService(
+        onOpenRequested: () {},
+        onCopyNextPromptRequested: () async {
+          final active = await ref.read(cooldownRepositoryProvider).getActive();
+          if (active.isEmpty) return;
+          final svc = await ref
+              .read(serviceRepositoryProvider)
+              .getById(active.first.serviceAccountId);
+          if (svc != null) {
+            await ref.read(appActionsProvider).copyAndClearPrompt(svc);
+          }
+        },
+        onQuitRequested: () async {
+          await ref.read(databaseProvider).close();
+        },
+      );
+      await _trayService!.initialize();
+    } catch (_) {}
   }
 
   @override
