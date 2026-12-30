@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#FF14161A</color>
+    <color name="widget_border">#FF252930</color>
+    <color name="widget_text_primary">#FFF3F4F6</color>
+    <color name="widget_text_muted">#FF8E959E</color>
+    <color name="widget_control_bg">#FF1F2329</color>
+    <color name="widget_track_bg">#FF252930</color>
+    <color name="widget_pill_available_bg">#FF1F3B12</color>
+    <color name="widget_pill_available_fg">#FFA6F556</color>
+    <color name="widget_pill_cooling_bg">#FF3D2111</color>
+    <color name="widget_pill_cooling_fg">#FFFFA36B</color>
+    <color name="widget_pill_soon_bg">#FF112A3E</color>
+    <color name="widget_pill_soon_fg">#FF8DD0FF</color>
+</resources>

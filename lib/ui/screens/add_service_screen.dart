@@ -250,6 +250,8 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen>
                                       children: [
                                         Text(
                                           p.displayName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             color: c.textPrimary,
                                             fontSize: 15,
@@ -258,16 +260,36 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen>
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          p.windowType.label,
+                                          p.windowType.shortLabel,
                                           style: TextStyle(
-                                            color: c.accent,
+                                            color: c.textMuted,
                                             fontSize: 12,
-                                            fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: c.surfaceSubtle,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      WindowType.formatWindowDuration(
+                                        p.windowDurationMinutes,
+                                      ),
+                                      style: TextStyle(
+                                        color: c.accent,
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
                                   Icon(
                                     LucideIcons.plus,
                                     size: 18,

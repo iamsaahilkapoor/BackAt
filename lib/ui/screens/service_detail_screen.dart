@@ -8,6 +8,7 @@ import '../../models/service_account.dart';
 import '../../providers/app_providers.dart';
 import '../../services/clipboard_url_service.dart';
 import '../../services/reset_calculator.dart';
+import '../../widgets/cooldown_progress_ring.dart';
 import '../../widgets/countdown_text.dart';
 import '../../widgets/ran_out_dialog.dart';
 import '../../widgets/service_brand_icon.dart';
@@ -265,72 +266,67 @@ class _ServiceDetailPaneState extends ConsumerState<ServiceDetailPane> {
 
         // Status & Reset Time Card
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: c.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: c.border),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isCoolingDown ? 'Cooling down' : 'Available',
-                          style: TextStyle(
-                            color: isCoolingDown ? c.accent : c.available,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        if (isCoolingDown)
-                          LiveCountdownBadge(
-                            remaining: remaining,
-                            style: TextStyle(
-                              color: c.textPrimary,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.5,
-                            ),
-                          )
-                        else
-                          Text(
-                            'Ready for your next session',
-                            style: TextStyle(
-                              color: c.textPrimary,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        if (isCoolingDown) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            'Back at ${CountdownText.formatResetTimeLocal(activeSession.confirmedResetAtUtc)}',
-                            style: TextStyle(
-                              color: c.textSecondary,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ],
+              if (isCoolingDown) ...[
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 14),
+                    child: CooldownProgressRing(
+                      exhaustedAtUtc: activeSession.exhaustedAtUtc,
+                      resetAtUtc: activeSession.confirmedResetAtUtc,
+                      nowUtc: nowUtc,
+                      color: remaining <= const Duration(minutes: 5)
+                          ? c.pillSoonFg
+                          : c.accent,
                     ),
                   ),
-                  if (isCoolingDown) ...[
-                    OutlinedButton.icon(
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Back at ${CountdownText.formatResetTimeLocal(activeSession.confirmedResetAtUtc)}',
+                      style: TextStyle(
+                        color: c.textSecondary,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    TextButton.icon(
                       onPressed: () =>
                           _editResetDateTime(service, activeSession),
                       icon: const Icon(LucideIcons.calendarClock, size: 15),
-                      label: const Text('Edit time'),
+                      label: const Text('Edit'),
                     ),
                   ],
-                ],
-              ),
+                ),
+              ] else ...[
+                Text(
+                  'Available',
+                  style: TextStyle(
+                    color: c.available,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Ready for your next session',
+                  style: TextStyle(
+                    color: c.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Row(
                 children: [

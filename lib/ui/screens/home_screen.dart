@@ -516,25 +516,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         const SizedBox(height: 28),
 
                         // Two-tone stacked display hero headline
-                        Text(
-                          heroLine1,
-                          style: TextStyle(
-                            color: c.textPrimary,
-                            fontSize: 32,
-                            fontWeight: FontWeight.w600,
-                            height: 1.12,
-                            letterSpacing: -0.9,
-                          ),
-                        ),
-                        Text(
-                          heroLine2,
-                          style: TextStyle(
-                            color: c.textMuted,
-                            fontSize: 32,
-                            fontWeight: FontWeight.w400,
-                            height: 1.12,
-                            letterSpacing: -0.9,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                        AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 220),
+                          child: Align(
+                            key: ValueKey(heroLine1),
+                            alignment: Alignment.centerLeft,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  heroLine1,
+                                  style: TextStyle(
+                                    color: c.textPrimary,
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.12,
+                                    letterSpacing: -0.9,
+                                  ),
+                                ),
+                                Text(
+                                  heroLine2,
+                                  style: TextStyle(
+                                    color: c.textMuted,
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w400,
+                                    height: 1.12,
+                                    letterSpacing: -0.9,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
 

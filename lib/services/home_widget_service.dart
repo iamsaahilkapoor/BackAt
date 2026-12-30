@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -22,50 +23,53 @@ class HomeWidgetService {
   }) async {
     if (!isSupported) return;
 
-    final cooling = activeSessions
-        .where((s) => !s.isExpiredAt(nowUtc))
-        .toList()
-      ..sort((a, b) => a.confirmedResetAtUtc.compareTo(b.confirmedResetAtUtc));
+    final activeByService = {
+      for (final s in activeSessions) s.serviceAccountId: s,
+    };
 
-    final signature = cooling.isEmpty
-        ? 'empty'
-        : '${cooling.first.serviceAccountId}:${cooling.first.confirmedResetAtUtc.millisecondsSinceEpoch}:${services.where((s) => s.id == cooling.first.serviceAccountId).firstOrNull?.displayTitle ?? ''}';
-    if (signature == _lastSignature) return;
-    _lastSignature = signature;
+    // Sort: soonest cooling down first, then queued prompt, then available
+    final ordered = [...services]..sort((a, b) {
+        final sa = activeByService[a.id];
+        final sb = activeByService[b.id];
+        final aCooling = sa != null && !sa.isExpiredAt(nowUtc);
+        final bCooling = sb != null && !sb.isExpiredAt(nowUtc);
+        if (aCooling && bCooling) {
+          return sa.confirmedResetAtUtc.compareTo(sb.confirmedResetAtUtc);
+        }
+        if (aCooling != bCooling) return aCooling ? -1 : 1;
+        final aQueued = a.queuedPrompt.trim().isNotEmpty;
+        final bQueued = b.queuedPrompt.trim().isNotEmpty;
+        if (aQueued != bQueued) return aQueued ? -1 : 1;
+        return a.sortOrder.compareTo(b.sortOrder);
+      });
+
+    final payloadList = ordered.map((svc) {
+      final sess = activeByService[svc.id];
+      final isCooling = sess != null && !sess.isExpiredAt(nowUtc);
+      final hasPrompt = svc.queuedPrompt.trim().isNotEmpty;
+      final label = isCooling
+          ? 'Back at ${CountdownText.formatResetTimeLocal(sess.confirmedResetAtUtc)}'
+          : hasPrompt
+              ? 'Prompt queued'
+              : 'Available · ${svc.windowType.shortLabel}';
+      return {
+        'id': svc.id,
+        'name': svc.displayTitle,
+        'resetLabel': label,
+        'resetEpochMs': isCooling ? sess.confirmedResetAtUtc.millisecondsSinceEpoch : 0,
+        'exhaustedEpochMs': isCooling ? sess.exhaustedAtUtc.millisecondsSinceEpoch : 0,
+        'isCooling': isCooling,
+        'hasPrompt': hasPrompt,
+        'colorHex': svc.colorHex,
+      };
+    }).toList();
+
+    final encoded = jsonEncode(payloadList);
+    if (encoded == _lastSignature) return;
+    _lastSignature = encoded;
 
     try {
-      if (cooling.isEmpty) {
-        await HomeWidget.saveWidgetData<String>(
-            'service_name', 'All services ready');
-        await HomeWidget.saveWidgetData<String>(
-            'reset_label', 'Tap to open BackAt.');
-        await HomeWidget.saveWidgetData<int>('reset_epoch_ms', 0);
-        await HomeWidget.saveWidgetData<bool>('is_cooling', false);
-        await HomeWidget.saveWidgetData<String>('service_id', '');
-      } else {
-        final next = cooling.first;
-        final svc = services
-            .where((s) => s.id == next.serviceAccountId)
-            .firstOrNull;
-        await HomeWidget.saveWidgetData<String>(
-          'service_name',
-          svc?.displayTitle ?? 'Next AI reset',
-        );
-        await HomeWidget.saveWidgetData<String>(
-          'reset_label',
-          'Back at ${CountdownText.formatResetTimeLocal(next.confirmedResetAtUtc)}',
-        );
-        await HomeWidget.saveWidgetData<int>(
-          'reset_epoch_ms',
-          next.confirmedResetAtUtc.millisecondsSinceEpoch,
-        );
-        await HomeWidget.saveWidgetData<bool>('is_cooling', true);
-        await HomeWidget.saveWidgetData<String>(
-          'service_id',
-          svc?.id ?? '',
-        );
-      }
-
+      await HomeWidget.saveWidgetData<String>('services_json', encoded);
       await HomeWidget.updateWidget(androidName: androidWidgetName);
     } catch (_) {
       // Best-effort widget update

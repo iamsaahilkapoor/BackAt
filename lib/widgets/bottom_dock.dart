@@ -3,11 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/service_account.dart';
 import '../ui/theme/app_theme.dart';
+import 'service_brand_icon.dart';
 
 /// High-contrast dark bottom dock matching the reference screenshots:
-/// Tier 1: Local quick-prompt queue bar for the next/selected service.
+/// Tier 1: Local quick-prompt queue bar with target service brand badge & focus ring.
 /// Tier 2: 3 navigation destinations — Tracking, elevated center `+` Add/Manage pill, Settings.
-class BackAtBottomDock extends StatelessWidget {
+class BackAtBottomDock extends StatefulWidget {
   const BackAtBottomDock({
     super.key,
     required this.activeTab,
@@ -31,11 +32,36 @@ class BackAtBottomDock extends StatelessWidget {
   final VoidCallback onSettingsTap;
 
   @override
+  State<BackAtBottomDock> createState() => _BackAtBottomDockState();
+}
+
+class _BackAtBottomDockState extends State<BackAtBottomDock> {
+  final _focusNode = FocusNode();
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(() {
+      if (_focused != _focusNode.hasFocus) {
+        setState(() => _focused = _focusNode.hasFocus);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.backAtColors;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final hasService = targetService != null;
-    final hasPrompt = promptController.text.trim().isNotEmpty;
+    final target = widget.targetService;
+    final hasService = target != null;
+    final hasPrompt = widget.promptController.text.trim().isNotEmpty;
 
     return Container(
       decoration: BoxDecoration(
@@ -47,55 +73,68 @@ class BackAtBottomDock extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (hasService) ...[
-            Row(
-              children: [
-                _DockCircleButton(
-                  icon: LucideIcons.plus,
-                  tooltip: 'Add or manage services',
-                  color: c.dockControl,
-                  iconColor: Colors.white70,
-                  onTap: onAddManageTap,
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              decoration: BoxDecoration(
+                color: c.dockControl.withValues(alpha: _focused ? 1.0 : 0.65),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: _focused ? c.accent : Colors.transparent,
+                  width: 1.25,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: promptController,
-                    onChanged: onPromptChanged,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13.5,
-                    ),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: false,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 10,
-                      ),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      hintText:
-                          'Queue prompt for ${targetService!.serviceName}',
-                      hintStyle: const TextStyle(
-                        color: Color(0xFF7D848E),
+              ),
+              child: Row(
+                children: [
+                  ServiceBrandIcon(
+                    serviceName: target.serviceName,
+                    presetId: target.presetId,
+                    iconKey: target.iconKey,
+                    colorHex: target.colorHex,
+                    size: 32,
+                    solid: true,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      focusNode: _focusNode,
+                      controller: widget.promptController,
+                      onChanged: widget.onPromptChanged,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: Colors.white,
                         fontSize: 13.5,
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: false,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 2,
+                          vertical: 8,
+                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        hintText: 'Queue prompt for ${target.serviceName}',
+                        hintStyle: const TextStyle(
+                          color: Color(0xFF7D848E),
+                          fontSize: 13.5,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                _DockCircleButton(
-                  icon: hasPrompt ? LucideIcons.copy : LucideIcons.lock,
-                  tooltip: hasPrompt
-                      ? 'Copy queued prompt & clear'
-                      : 'Saved locally only',
-                  color: hasPrompt ? c.accent : c.dockControl,
-                  iconColor: hasPrompt ? Colors.white : Colors.white54,
-                  onTap: hasPrompt ? onCopyPrompt : () {},
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  _DockCircleButton(
+                    icon: hasPrompt ? LucideIcons.copy : LucideIcons.lock,
+                    tooltip: hasPrompt
+                        ? 'Copy queued prompt & clear'
+                        : 'Saved locally only',
+                    color: hasPrompt ? c.accent : const Color(0xFF2B3038),
+                    iconColor: hasPrompt ? Colors.white : Colors.white54,
+                    onTap: hasPrompt ? widget.onCopyPrompt : () {},
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 10),
           ],
@@ -105,15 +144,15 @@ class BackAtBottomDock extends StatelessWidget {
               _DockNavItem(
                 icon: LucideIcons.layoutGrid,
                 label: 'Tracking',
-                selected: activeTab == 0,
-                onTap: onTrackingTap,
+                selected: widget.activeTab == 0,
+                onTap: widget.onTrackingTap,
               ),
               Material(
                 color: c.dockPrimary,
                 borderRadius: BorderRadius.circular(999),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(999),
-                  onTap: onAddManageTap,
+                  onTap: widget.onAddManageTap,
                   child: SizedBox(
                     width: 60,
                     height: 40,
@@ -128,8 +167,8 @@ class BackAtBottomDock extends StatelessWidget {
               _DockNavItem(
                 icon: LucideIcons.settings,
                 label: 'Settings',
-                selected: activeTab == 2,
-                onTap: onSettingsTap,
+                selected: widget.activeTab == 2,
+                onTap: widget.onSettingsTap,
               ),
             ],
           ),
@@ -165,9 +204,9 @@ class _DockCircleButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onTap,
           child: SizedBox(
-            width: 36,
-            height: 36,
-            child: Icon(icon, size: 17, color: iconColor),
+            width: 32,
+            height: 32,
+            child: Icon(icon, size: 15, color: iconColor),
           ),
         ),
       ),

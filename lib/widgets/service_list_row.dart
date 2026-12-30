@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/cooldown_session.dart';
 import '../models/service_account.dart';
+import '../models/window_type.dart';
 import '../ui/theme/app_theme.dart';
 import 'countdown_text.dart';
 import 'service_brand_icon.dart';
@@ -66,14 +67,16 @@ class _ServiceListRowState extends State<ServiceListRow> {
       pillLabel = 'Available';
     }
 
+    final durLabel =
+        WindowType.formatWindowDuration(widget.service.windowDurationMinutes);
     final metaParts = <String>[
-      if (widget.service.planName.isNotEmpty) widget.service.planName,
-      widget.service.windowType.label,
+      durLabel,
+      widget.service.windowType.shortLabel,
       if (isCoolingDown)
-        'Back at ${CountdownText.formatResetTimeLocal(session.confirmedResetAtUtc)}',
+        'at ${CountdownText.formatResetTimeLocal(session.confirmedResetAtUtc)}',
     ];
 
-    return AnimatedScale(
+    final rowContent = AnimatedScale(
       scale: (_pressed && !disableAnim) ? 0.985 : 1.0,
       duration: const Duration(milliseconds: 100),
       curve: Curves.easeOut,
@@ -168,6 +171,32 @@ class _ServiceListRowState extends State<ServiceListRow> {
           ),
         ),
       ),
+    );
+
+    return Dismissible(
+      key: ValueKey('swipe-${widget.service.id}'),
+      direction: DismissDirection.startToEnd,
+      confirmDismiss: (_) async {
+        widget.onStatusTap();
+        return false;
+      },
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 16),
+        decoration: BoxDecoration(
+          color: isCoolingDown ? c.pillAvailableBg : c.pillCoolingBg,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Text(
+          isCoolingDown ? "I'm back" : 'Ran out',
+          style: TextStyle(
+            color: isCoolingDown ? c.pillAvailableFg : c.pillCoolingFg,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      child: rowContent,
     );
   }
 }

@@ -48,14 +48,17 @@ class _BackAtAppState extends ConsumerState<BackAtApp> {
 
   void _setupHomeWidgetLinks() {
     if (!HomeWidgetService.isSupported) return;
-    _widgetClickSub = HomeWidget.widgetClicked.listen((uri) {
+
+    void handleUri(Uri? uri) {
       if (uri == null || uri.host != 'service') return;
       final id = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : '';
-      if (id.isEmpty) return;
+      if (id.isEmpty || !mounted) return;
       ref.read(selectedServiceIdProvider.notifier).state = id;
-      final nav = navigatorKey.currentState;
-      if (nav != null && mounted) {
-        final width = MediaQuery.sizeOf(nav.context).width;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final nav = navigatorKey.currentState;
+        if (nav == null || !nav.mounted) return;
+        final width = MediaQuery.maybeSizeOf(context)?.width ?? 400;
         if (width < 840) {
           nav.push(
             MaterialPageRoute(
@@ -63,8 +66,19 @@ class _BackAtAppState extends ConsumerState<BackAtApp> {
             ),
           );
         }
-      }
-    });
+      });
+    }
+
+    _widgetClickSub = HomeWidget.widgetClicked.listen(
+      handleUri,
+      onError: (Object _) {},
+    );
+
+    unawaited(
+      HomeWidget.initiallyLaunchedFromHomeWidget()
+          .then(handleUri)
+          .catchError((Object _) {}),
+    );
   }
 
   void _setupNotifications() {
@@ -203,6 +217,9 @@ class _BackAtAppState extends ConsumerState<BackAtApp> {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       home: const HomeScreen(),
+      onGenerateRoute: (_) => MaterialPageRoute(
+        builder: (_) => const HomeScreen(),
+      ),
     );
   }
 }

@@ -18,6 +18,32 @@ enum WindowType {
     );
   }
 
+  String get shortLabel => switch (this) {
+        WindowType.fromFirstMessage => 'First msg',
+        WindowType.fromExhaustion => 'Exhaustion',
+        WindowType.fixedDaily => 'Daily',
+        WindowType.weekly => 'Weekly',
+        WindowType.monthlyCredits => 'Monthly',
+        WindowType.custom => 'Custom',
+      };
+
+  static String formatWindowDuration(int minutes) {
+    if (minutes >= 40000) return 'Monthly';
+    if (minutes % 1440 == 0 && minutes >= 1440) {
+      final days = minutes ~/ 1440;
+      return '${days}d';
+    }
+    if (minutes % 60 == 0 && minutes >= 60) {
+      return '${minutes ~/ 60}h';
+    }
+    if (minutes > 60) {
+      final h = minutes ~/ 60;
+      final m = minutes % 60;
+      return '${h}h ${m}m';
+    }
+    return '${minutes}m';
+  }
+
   String get explanation => switch (this) {
         WindowType.fromFirstMessage =>
           'Window starts from your first message in the session, not when you hit the limit.',
